@@ -1,0 +1,272 @@
+SUBJECTS = ["Maths", "Physics", "Chemistry", "Computer Science", "English"]
+
+
+class Student:
+    def __init__(self, student_id: int, name: str, marks: list[float]):
+        self.id = student_id
+        self.name = name
+        self.marks = dict(zip(SUBJECTS, marks))
+        self.total = sum(marks)
+        self.average = self.total / len(SUBJECTS)
+        self.grade = self._calculate_grade()
+        self.next = None  # Pointer (reference) to the next Student node
+
+    def _calculate_grade(self) -> str:
+        if self.average >= 90:
+            return "A+"
+        elif self.average >= 80:
+            return "A"
+        elif self.average >= 70:
+            return "B"
+        elif self.average >= 60:
+            return "C"
+        return "F"
+
+    def update_marks(self, new_marks: list[float]):
+        self.marks = dict(zip(SUBJECTS, new_marks))
+        self.total = sum(new_marks)
+        self.average = self.total / len(SUBJECTS)
+        self.grade = self._calculate_grade()
+
+
+class StudentManagementSystem:
+    def __init__(self):
+        self.head = None  # Head pointer to the first student node
+
+    def _find_node(self, student_id: int) -> Student | None:
+        temp = self.head
+        while temp is not None:
+            if temp.id == student_id:
+                return temp
+            temp = temp.next
+        return None
+
+    # 1. Create / Append Student
+    def append_student(self, student_id: int, name: str, marks: list[float]) -> bool:
+        if self._find_node(student_id) is not None:
+            print(f"Error: Student ID {student_id} already exists.")
+            return False
+
+        new_student = Student(student_id, name, marks)
+
+        if self.head is None:
+            self.head = new_student
+        else:
+            temp = self.head
+            while temp.next is not None:
+                temp = temp.next
+            temp.next = new_student
+        return True
+
+    def add_student_interactive(self):
+        try:
+            student_id = int(input("\nEnter new Student ID: "))
+            if self._find_node(student_id) is not None:
+                print(f"Student ID {student_id} already exists.")
+                return
+
+            name = input("Enter Student Name: ").strip()
+            if not name:
+                print("Name cannot be empty.")
+                return
+
+            marks = []
+            print("Enter marks (0 - 100) for each subject:")
+            for subject in SUBJECTS:
+                mark = float(input(f"  {subject}: "))
+                if not (0 <= mark <= 100):
+                    print("Marks must be between 0 and 100.")
+                    return
+                marks.append(mark)
+
+            if self.append_student(student_id, name, marks):
+                print(f"Student '{name}' (ID: {student_id}) added to the end of the list.")
+        except ValueError:
+            print("Invalid input. Please enter numeric values for ID and marks.")
+
+    # 2. Read / Display All Students & Pointer Chain
+    def display_all(self):
+        if self.head is None:
+            print("\nNo student records in the system.")
+            return
+
+        print("\n" + "=" * 95)
+        print(f"{'ID':<6} {'Name':<16} {'Math':<6} {'Phys':<6} {'Chem':<6} {'CS':<6} {'Eng':<6} {'Total':<8} {'Avg%':<7} {'Grade':<6} {'Next Ptr'}")
+        print("=" * 95)
+
+        temp = self.head
+        while temp is not None:
+            m = temp.marks
+            next_ptr = f"-> {temp.next.id}" if temp.next else "-> None"
+            print(
+                f"{temp.id:<6} {temp.name:<16} "
+                f"{m['Maths']:<6.1f} {m['Physics']:<6.1f} {m['Chemistry']:<6.1f} "
+                f"{m['Computer Science']:<6.1f} {m['English']:<6.1f} "
+                f"{temp.total:<8.1f} {temp.average:<7.2f} {temp.grade:<6} {next_ptr}"
+            )
+            temp = temp.next
+        print("=" * 95)
+
+    # 3. Search Student by ID
+    def search_student(self):
+        try:
+            search_id = int(input("\nEnter Student ID to search: "))
+        except ValueError:
+            print("Invalid ID.")
+            return
+
+        student = self._find_node(search_id)
+        if student is None:
+            print(f"Student ID {search_id} not found.")
+            return
+
+        next_info = f"{student.next.id} ({student.next.name})" if student.next else "None (End of list)"
+        print(f"\n--- Report Card: {student.name} (ID: {student.id}) ---")
+        for subject, mark in student.marks.items():
+            print(f"  {subject:<18}: {mark:.1f} / 100")
+        print(f"  {'Total Marks':<18}: {student.total:.1f} / 500")
+        print(f"  {'Percentage':<18}: {student.average:.2f}% (Grade: {student.grade})")
+        print(f"  {'Next Pointer':<18}: {next_info}")
+
+    # 4. Update Student Marks
+    def update_student_marks(self):
+        try:
+            target_id = int(input("\nEnter Student ID to update marks: "))
+        except ValueError:
+            print("Invalid ID.")
+            return
+
+        student = self._find_node(target_id)
+        if student is None:
+            print(f"Student ID {target_id} not found.")
+            return
+
+        print(f"Updating marks for {student.name} (Current Avg: {student.average:.2f}%):")
+        try:
+            new_marks = []
+            for subject in SUBJECTS:
+                mark = float(input(f"  New {subject} mark (was {student.marks[subject]}): "))
+                if not (0 <= mark <= 100):
+                    print("Marks must be between 0 and 100.")
+                    return
+                new_marks.append(mark)
+
+            student.update_marks(new_marks)
+            print(f"Updated successfully! New Total: {student.total:.1f}, New Avg: {student.average:.2f}% ({student.grade})")
+        except ValueError:
+            print("Invalid mark entered.")
+
+    # 5. Delete Student by ID (Re-linking Pointers)
+    def delete_student(self):
+        if self.head is None:
+            print("\nList is empty.")
+            return
+
+        try:
+            del_id = int(input("\nEnter Student ID to delete: "))
+        except ValueError:
+            print("Invalid ID.")
+            return
+
+        temp = self.head
+        prev = None
+
+        if temp.id == del_id:
+            self.head = temp.next
+            print(f"Deleted Student ID {del_id} ({temp.name}). Head pointer updated.")
+            return
+
+        while temp is not None and temp.id != del_id:
+            prev = temp
+            temp = temp.next
+
+        if temp is None:
+            print(f"Student ID {del_id} not found.")
+            return
+
+        prev.next = temp.next
+        print(f"Deleted Student ID {del_id} ({temp.name}). Linked ID {prev.id} -> {temp.next.id if temp.next else 'None'}.")
+
+    # 6. Analytics: Class Topper & Subject Toppers
+    def show_analytics(self):
+        if self.head is None:
+            print("\nNo student records available for analytics.")
+            return
+
+        temp = self.head
+        class_topper = temp
+        subject_toppers = {sub: (temp.name, temp.marks[sub]) for sub in SUBJECTS}
+        count = 0
+        class_total_avg = 0.0
+
+        while temp is not None:
+            count += 1
+            class_total_avg += temp.average
+
+            if temp.total > class_topper.total:
+                class_topper = temp
+
+            for sub in SUBJECTS:
+                if temp.marks[sub] > subject_toppers[sub][1]:
+                    subject_toppers[sub] = (temp.name, temp.marks[sub])
+
+            temp = temp.next
+
+        print("\n--- Class Performance Analytics ---")
+        print(f"Total Students : {count}")
+        print(f"Class Average  : {class_total_avg / count:.2f}%")
+        print(f"Class Topper   : {class_topper.name} (ID: {class_topper.id}) - {class_topper.total:.1f}/500 ({class_topper.average:.2f}%)")
+        print("\nSubject-Wise Highest Scorers:")
+        for sub, (top_name, top_score) in subject_toppers.items():
+            print(f"  {sub:<18}: {top_name} ({top_score:.1f})")
+
+
+def seed_data(sms: StudentManagementSystem):
+    initial_students = [
+        (101, "Aarav Sharma",   [88.0, 92.0, 85.0, 95.0, 81.0]),
+        (102, "Diya Nair",      [94.0, 89.0, 91.0, 97.0, 90.0]),
+        (103, "Rohan Verma",    [76.0, 81.0, 79.0, 84.0, 74.0]),
+        (104, "Ananya Iyer",    [91.0, 86.0, 88.0, 93.0, 89.0]),
+        (105, "Karthik Menon",  [82.0, 78.0, 84.0, 88.0, 80.0]),
+    ]
+    for sid, name, marks in initial_students:
+        sms.append_student(sid, name, marks)
+
+
+def main():
+    sms = StudentManagementSystem()
+    seed_data(sms)
+
+    while True:
+        print("\n=== STUDENT MANAGEMENT SYSTEM (LINKED LIST) ===")
+        print("1. Display All Students & Pointer Chain")
+        print("2. Add New Student")
+        print("3. Search Student Report Card")
+        print("4. Update Student Marks")
+        print("5. Delete Student")
+        print("6. View Class & Subject Toppers")
+        print("7. Exit")
+
+        choice = input("Select an option (1-7): ").strip()
+
+        if choice == "1":
+            sms.display_all()
+        elif choice == "2":
+            sms.add_student_interactive()
+        elif choice == "3":
+            sms.search_student()
+        elif choice == "4":
+            sms.update_student_marks()
+        elif choice == "5":
+            sms.delete_student()
+        elif choice == "6":
+            sms.show_analytics()
+        elif choice == "7":
+            print("Exiting Student Management System.")
+            break
+        else:
+            print("Invalid option. Please choose 1 to 7.")
+
+
+if __name__ == "__main__":
+    main()
